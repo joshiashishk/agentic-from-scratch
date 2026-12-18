@@ -7,10 +7,25 @@ key = os.getenv("GEMINI_API_KEY")
 if not key:
     raise SystemExit("GEMINI_API_KEY missing in .env")
 
-url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
-body = {"contents": [{"parts": [{"text": "In one sentence, what is an AI agent?"}]}]}
+URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
-r = httpx.post(url, headers={"x-goog-api-key": key}, json=body, timeout=30)
-print("status", r.status_code)
-data = r.json()
-print(data["candidates"][0]["content"]["parts"][0]["text"])
+def ask(prompt: str) -> str:
+    body = {"contents": [{"parts": [{"text": prompt}]}]}
+    for attempt in range(3):
+        try:
+            r = httpx.post(URL, headers={"x-goog-api-key": key}, json=body, timeout=30)
+            break
+        except httpx.ConnectError:
+            print(f"connect failed, retry {attempt + 1}/3")
+            time.sleep(2)
+    else:
+        raise SystemExit("network failed after 3 tries")
+    print("status", r.status_code)
+    if r.status_code != 200:
+        raise SystemExit(r.text[:1000])
+    data = r.json()
+    return data["candidates"][0]["content"]["parts"][0]["text"]
+
+if __name__ == "__main__":
+    print(ask("In one sentence, what is an AI agent?"))
+    print(ask("In one sentence, what is a tool call?"))

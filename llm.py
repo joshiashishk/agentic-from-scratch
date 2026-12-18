@@ -9,8 +9,12 @@ if not key:
 
 URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
-def ask(prompt: str) -> str:
-    body = {"contents": [{"parts": [{"text": prompt}]}]}
+def ask(prompt: str, system: str = "Answer clearly.", temperature: float = 0) -> str:   
+    body = {
+    "systemInstruction": {"parts": [{"text": "Answer in exactly 5 words."}]},
+    "contents": [{"parts": [{"text": prompt}]}],
+    "generationConfig": {"temperature": 0},
+    }
     for attempt in range(3):
         try:
             r = httpx.post(URL, headers={"x-goog-api-key": key}, json=body, timeout=30)
